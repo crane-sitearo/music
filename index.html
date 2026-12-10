@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>きまぐれプレイリスト 261211</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0b0b10; color: #f5f5f7;
+    font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif;
+    padding: 20px 16px 150px;
+    max-width: 560px; margin: 0 auto;
+  }
+  h1 { font-size: 22px; font-weight: 800; margin: 8px 2px 18px; letter-spacing: .02em; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 12px; }
+  .tile { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .tile .art {
+    position: relative; border-radius: 14px; overflow: hidden;
+    aspect-ratio: 1 / 1; background: #1c1c22;
+  }
+  .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tile .eq {
+    position: absolute; inset: 0; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(0,0,0,.35); font-size: 30px;
+  }
+  .tile.playing .eq { display: flex; }
+  .tile.playing .art { outline: 2px solid #fa2d48; outline-offset: -2px; }
+  .tile .name {
+    margin-top: 7px; font-size: 13px; font-weight: 700; line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tile .artist {
+    font-size: 11px; color: #9a9aa3; line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .pager {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 22px; color: #9a9aa3; font-size: 13px;
+  }
+  .pager button {
+    background: #1c1c22; color: #f5f5f7; border: none; border-radius: 999px;
+    padding: 9px 18px; font-size: 14px; cursor: pointer;
+  }
+  .pager button:disabled { opacity: .35; cursor: default; }
+  #player {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: rgba(22,22,28,.92); backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(255,255,255,.08);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    display: none;
+  }
+  #player.show { display: block; }
+  #player .row { display: flex; align-items: center; gap: 12px; max-width: 560px; margin: 0 auto; }
+  #player img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; background: #1c1c22; }
+  #player .meta { flex: 1; min-width: 0; }
+  #player .t { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #player .a { font-size: 13px; color: #9a9aa3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #playBtn {
+    width: 56px; height: 56px; border-radius: 50%; border: none; flex: none;
+    background: #fa2d48; color: #fff; font-size: 22px; cursor: pointer;
+  }
+  .seekrow { display: flex; align-items: center; gap: 10px; max-width: 560px; margin: 10px auto 0; font-size: 11px; color: #9a9aa3; }
+  .seekrow input[type="range"] { flex: 1; accent-color: #fa2d48; }
+  .credit { margin-top: 26px; font-size: 11px; color: #6e6e76; text-align: center; }
+</style>
+</head>
+<body>
+<h1>きまぐれプレイリスト 261211</h1>
+<div class="grid" id="grid"></div>
+<div class="pager">
+  <button id="prevPage">〈 前へ</button>
+  <span id="pageInfo"></span>
+  <button id="nextPage">次へ 〉</button>
+</div>
+<p class="credit">試聴音源・ジャケット: iTunes / Apple Music プレビュー</p>
+
+<div id="player">
+  <div class="row">
+    <img id="pArt" alt="">
+    <div class="meta">
+      <div class="t" id="pTitle"></div>
+      <div class="a" id="pArtist"></div>
+    </div>
+    <button id="playBtn" aria-label="再生・一時停止">▶</button>
+  </div>
+  <div class="seekrow">
+    <span id="cur">0:00</span>
+    <input type="range" id="seek" min="0" max="30" step="0.1" value="0">
+    <span id="dur">0:30</span>
+  </div>
+</div>
+
+<audio id="audio" preload="none"></audio>
+
+<script>
+const TRACKS = [
+  { name: "self portrait(Playing The Piano 2009 Japan)", artist: "坂本龍一",
+    art: "https://is1-ssl.mzstatic.com/image/thumb/Music/v4/3a/f4/24/3af42490-25fb-7f4e-ac58-311366a058ef/RZCM-46381.jpg/600x600bb.jpg",
+    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3a/bc/60/3abc609c-f0f4-c2d5-48e6-43d19e779602/mzaf_4559632292753576630.plus.aac.p.m4a" },
+  { name: "Delirious", artist: "照井順政",
+    art: "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/f0/c2/fa/f0c2fa82-7286-6f66-99f7-b445d3eec576/PA00133249_0_179265_jacket.jpg/600x600bb.jpg",
+    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e9/20/8e/e9208ece-2e4c-1da8-f2b6-b48a886c76e1/mzaf_13861259628070108442.plus.aac.p.m4a" },
+  { name: "君はQueen", artist: "ぷにぷに電機, Mikeneko Homeless & Shin Sakiura",
+    art: "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/d0/0e/ea/d00eea92-eff5-e8b7-86ad-385eccf7bd42/3671089.jpg/600x600bb.jpg",
+    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f4/27/3c/f4273c53-6116-7b1b-28db-60681fad5150/mzaf_11223074413443777006.plus.aac.p.m4a" },
+  { name: "HYbr:ID Ectopia Field 1", artist: "Alva Noto",
+    art: "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/d1/1e/ad/d11ead72-01a0-c858-5b1b-a7722d80d9af/5057805569558_cover.jpg/600x600bb.jpg",
+    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/cd/09/43/cd094374-cb99-4c9b-dda0-2004f3e4c5d7/mzaf_12702054790689236682.plus.aac.p.m4a" },
+  { name: "シェイプ・オブ・マイ・ハート", artist: "スティング",
+    art: "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/59/ac/f4/59acf4db-0ea8-a8e5-5607-01e931bb2d58/06UMGIM49867.rgb.jpg/600x600bb.jpg",
+    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2f/a3/5b/2fa35bd0-65e4-3bf6-647e-8e00890cf9bc/mzaf_11112935418018835796.plus.aac.p.m4a" },
+  { name: "THRU", artist: "RIDGE RACER Series & Bandai Namco Game Music",
+    art: "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/76/56/0f/76560f86-d0f7-e45d-9c93-533bd58986ed/PA00211847_0_239000_jacket.jpg/600x600bb.jpg",
+    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5c/46/a9/5c46a95f-26cb-f62e-3342-1c333708d32a/mzaf_1112869812574434298.plus.aac.p.m4a" },
+  { name: "Virtual Insanity", artist: "Jamiroquai",
+    art: "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/a1/35/fe/a135fe18-654d-9f23-4235-c06614add855/886447942017.jpg/600x600bb.jpg",
+    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/69/a8/60/69a860a4-22e0-acf2-ee5e-0ee2adc6911e/mzaf_13346004038842782241.plus.aac.p.m4a" },
+  { name: "Tighten Up, Pt. 1 (LP Version)", artist: "The Drells & アーチー・ベル",
+    art: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/0a/76/dd/0a76dd26-a194-d001-4097-0d196d3e732d/s06.qjmgzclh.jpg/600x600bb.jpg",
+    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/62/8f/ed/628fed9f-1e52-2ee1-0401-aaa6df0c8ea7/mzaf_9847794122887283846.plus.aac.p.m4a" },
+  { name: "サリー", artist: "大橋トリオ",
+    art: "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/39/b8/22/39b822f5-8bb7-dffa-34e9-76a981b19752/RZCD-59698.jpg/600x600bb.jpg",
+    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/95/2c/63/952c639e-f3b6-4c52-62a5-37be00b0c88f/mzaf_17344494435619445688.plus.aac.p.m4a" }
+];
+
+const PER_PAGE = 9;
+let page = 0;
+let current = -1;
+const grid = document.getElementById('grid');
+const audio = document.getElementById('audio');
+const player = document.getElementById('player');
+const playBtn = document.getElementById('playBtn');
+const seek = document.getElementById('seek');
+
+function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+
+function render() {
+  grid.innerHTML = '';
+  const start = page * PER_PAGE;
+  const items = TRACKS.slice(start, start + PER_PAGE);
+  items.forEach((t, i) => {
+    const idx = start + i;
+    const d = document.createElement('div');
+    d.className = 'tile' + (idx === current && !audio.paused ? ' playing' : '');
+    d.innerHTML = '<div class="art"><img src="' + t.art + '" alt="" loading="lazy"><div class="eq">🎵</div></div>' +
+                  '<div class="name"></div><div class="artist"></div>';
+    d.querySelector('.name').textContent = t.name;
+    d.querySelector('.artist').textContent = t.artist;
+    d.addEventListener('click', () => play(idx));
+    grid.appendChild(d);
+  });
+  const pages = Math.max(1, Math.ceil(TRACKS.length / PER_PAGE));
+  document.getElementById('pageInfo').textContent = TRACKS.length + '曲 ・ ' + (page+1) + ' / ' + pages;
+  document.getElementById('prevPage').disabled = page <= 0;
+  document.getElementById('nextPage').disabled = page >= pages - 1;
+}
+
+function play(idx) {
+  if (idx === current) {
+    if (audio.paused) audio.play(); else audio.pause();
+    render();
+    return;
+  }
+  current = idx;
+  const t = TRACKS[idx];
+  audio.src = t.preview;
+  audio.play();
+  player.classList.add('show');
+  document.getElementById('pArt').src = t.art;
+  document.getElementById('pTitle').textContent = t.name;
+  document.getElementById('pArtist').textContent = t.artist;
+  page = Math.floor(idx / PER_PAGE);
+  render();
+}
+
+playBtn.addEventListener('click', () => { if (current >= 0) play(current); });
+audio.addEventListener('play', () => { playBtn.textContent = '⏸'; render(); });
+audio.addEventListener('pause', () => { playBtn.textContent = '▶'; render(); });
+audio.addEventListener('timeupdate', () => {
+  seek.max = audio.duration || 30;
+  seek.value = audio.currentTime || 0;
+  document.getElementById('cur').textContent = fmt(audio.currentTime);
+  document.getElementById('dur').textContent = fmt(audio.duration || 30);
+});
+audio.addEventListener('ended', () => {
+  if (current + 1 < TRACKS.length) play(current + 1);
+});
+seek.addEventListener('input', () => { audio.currentTime = parseFloat(seek.value); });
+document.getElementById('prevPage').addEventListener('click', () => { if (page > 0) { page--; render(); } });
+document.getElementById('nextPage').addEventListener('click', () => { page++; render(); });
+
+render();
+</script>
+</body>
+</html>
