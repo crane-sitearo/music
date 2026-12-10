@@ -24,8 +24,14 @@
   .tile .eq {
     position: absolute; inset: 0; display: none;
     align-items: center; justify-content: center;
-    background: rgba(0,0,0,.35); font-size: 30px;
+    background: rgba(0,0,0,.35);
   }
+  .tile .eq svg { width: 34px; height: 34px; }
+  .tile .eq rect { fill: #fff; animation: eqb 0.9s ease-in-out infinite; }
+  .tile .eq rect:nth-child(2) { animation-delay: .25s; }
+  .tile .eq rect:nth-child(3) { animation-delay: .5s; }
+  @keyframes eqb { 0%,100% { transform: scaleY(.4); } 50% { transform: scaleY(1); } }
+  .tile .eq rect { transform-origin: center; transform-box: fill-box; }
   .tile.playing .eq { display: flex; }
   .tile.playing .art { outline: 2px solid #fa2d48; outline-offset: -2px; }
   .tile .name {
@@ -84,7 +90,7 @@
       <div class="t" id="pTitle"></div>
       <div class="a" id="pArtist"></div>
     </div>
-    <button id="playBtn" aria-label="再生・一時停止">▶</button>
+    <button id="playBtn" aria-label="再生・一時停止"></button>
   </div>
   <div class="seekrow">
     <span id="cur">0:00</span>
@@ -145,7 +151,7 @@ function render() {
     const idx = start + i;
     const d = document.createElement('div');
     d.className = 'tile' + (idx === current && !audio.paused ? ' playing' : '');
-    d.innerHTML = '<div class="art"><img src="' + t.art + '" alt="" loading="lazy"><div class="eq">🎵</div></div>' +
+    d.innerHTML = '<div class="art"><img src="' + t.art + '" alt="" loading="lazy"><div class="eq"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="4" height="12" rx="1"/><rect x="10" y="6" width="4" height="12" rx="1"/><rect x="16" y="6" width="4" height="12" rx="1"/></svg></div></div>' +
                   '<div class="name"></div><div class="artist"></div>';
     d.querySelector('.name').textContent = t.name;
     d.querySelector('.artist').textContent = t.artist;
@@ -176,9 +182,12 @@ function play(idx) {
   render();
 }
 
+const ICON_PLAY = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#fff"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff"/></svg>';
+playBtn.innerHTML = ICON_PLAY;
 playBtn.addEventListener('click', () => { if (current >= 0) play(current); });
-audio.addEventListener('play', () => { playBtn.textContent = '⏸'; render(); });
-audio.addEventListener('pause', () => { playBtn.textContent = '▶'; render(); });
+audio.addEventListener('play', () => { playBtn.innerHTML = ICON_PAUSE; render(); });
+audio.addEventListener('pause', () => { playBtn.innerHTML = ICON_PLAY; render(); });
 audio.addEventListener('timeupdate', () => {
   seek.max = audio.duration || 30;
   seek.value = audio.currentTime || 0;
