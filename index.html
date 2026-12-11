@@ -79,6 +79,7 @@
 <div class="pager">
   <button id="prevPage">〈 前へ</button>
   <span id="pageInfo"></span>
+  <button id="copyLink" title="このページのURLをコピー" aria-label="このページのURLをコピー" style="padding:9px 12px;"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M10.6 13.4a4 4 0 0 0 5.7 0l3-3a4 4 0 1 0-5.7-5.7l-1.5 1.5" fill="none" stroke="#f5f5f7" stroke-width="2" stroke-linecap="round"/><path d="M13.4 10.6a4 4 0 0 0-5.7 0l-3 3a4 4 0 1 0 5.7 5.7l1.5-1.5" fill="none" stroke="#f5f5f7" stroke-width="2" stroke-linecap="round"/></svg></button>
   <button id="nextPage">次へ 〉</button>
 </div>
 <p class="credit">試聴音源・ジャケット: iTunes / Apple Music プレビュー</p>
@@ -133,7 +134,17 @@ const TRACKS = [
 ];
 
 const PER_PAGE = 9;
-let page = 0;
+// ページごとの直リンク用ID（作成日時の形式）。ページが増えたら作成日時を追加する。
+const PAGE_IDS = ['20261211'];
+function pageId(p) { return PAGE_IDS[p] || ('20261211-' + (p + 1)); }
+function pageFromHash() {
+  const h = decodeURIComponent(location.hash.replace(/^#/, ''));
+  if (!h) return -1;
+  const pages = Math.max(1, Math.ceil(TRACKS.length / PER_PAGE));
+  for (let p = 0; p < pages; p++) if (pageId(p) === h) return p;
+  return -1;
+}
+let page = Math.max(0, pageFromHash());
 let current = -1;
 const grid = document.getElementById('grid');
 const audio = document.getElementById('audio');
@@ -159,6 +170,8 @@ function render() {
     grid.appendChild(d);
   });
   const pages = Math.max(1, Math.ceil(TRACKS.length / PER_PAGE));
+  const want = '#' + pageId(page);
+  if (location.hash !== want) history.replaceState(null, '', want);
   document.getElementById('pageInfo').textContent = TRACKS.length + '曲 ・ ' + (page+1) + ' / ' + pages;
   document.getElementById('prevPage').disabled = page <= 0;
   document.getElementById('nextPage').disabled = page >= pages - 1;
@@ -200,6 +213,16 @@ audio.addEventListener('ended', () => {
 seek.addEventListener('input', () => { audio.currentTime = parseFloat(seek.value); });
 document.getElementById('prevPage').addEventListener('click', () => { if (page > 0) { page--; render(); } });
 document.getElementById('nextPage').addEventListener('click', () => { page++; render(); });
+document.getElementById('copyLink').addEventListener('click', async () => {
+  const btn = document.getElementById('copyLink');
+  try { await navigator.clipboard.writeText(location.href); btn.style.background = '#fa2d48'; }
+  catch (e) { prompt('このページのURL', location.href); }
+  setTimeout(() => { btn.style.background = ''; }, 1200);
+});
+window.addEventListener('hashchange', () => {
+  const p = pageFromHash();
+  if (p >= 0 && p !== page) { page = p; render(); }
+});
 
 render();
 </script>
