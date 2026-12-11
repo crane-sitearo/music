@@ -70,7 +70,9 @@
   #playBtn {
     width: 56px; height: 56px; border-radius: 50%; border: none; flex: none;
     background: #fa2d48; color: #fff; font-size: 22px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
   }
+  #playBtn svg { display: block; }
   .seekrow { display: flex; align-items: center; gap: 10px; max-width: 560px; margin: 10px auto 0; font-size: 11px; color: #9a9aa3; }
   .seekrow input[type="range"] { flex: 1; accent-color: #fa2d48; }
   .credit { margin-top: 26px; font-size: 11px; color: #6e6e76; text-align: center; }
@@ -229,7 +231,7 @@ function play(idx) {
 }
 
 const ICON_PLAY = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#fff"/></svg>';
-const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="transform: translateY(2px)"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff"/></svg>';
 playBtn.innerHTML = ICON_PLAY;
 playBtn.addEventListener('click', () => { if (current >= 0) play(current); });
 audio.addEventListener('play', () => { playBtn.innerHTML = ICON_PAUSE; render(); });
